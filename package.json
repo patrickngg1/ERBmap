@@ -1,0 +1,24 @@
+{
+  "name": "erbmap",
+  "version": "0.0.1",
+  "private": true,
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@react-three/drei": "9.86.3",
+    "@react-three/fiber": "8.15.9",
+    "react": "18.2.0",
+    "react-dom": "18.2.0",
+    "three": "0.155.0"
+  },
+  "devDependencies": {
+    "@types/react": "18.2.47",
+    "@types/react-dom": "18.2.18",
+    "@vitejs/plugin-react-swc": "^3.6.0",
+    "typescript": "^5.4.0",
+    "vite": "^5.1.0"
+  }
+}

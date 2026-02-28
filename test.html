@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ERB Floor Plan</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body,#root{width:100%;height:100%;overflow:hidden}
+body{font-family:'Geist',system-ui,sans-serif;background:#0f1117;color:#e8eaf0}
+::-webkit-scrollbar{width:5px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:#2a2d3a;border-radius:4px}
+input,button{font-family:inherit}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const{useState,useRef,useEffect,useCallback,useMemo}=React;
+
+/* ── room data (SVG 1056×816) ─────────────────────────────── */
+const SVG_W=1056,SVG_H=816;
+const FLOORS=[
+  {id:0,num:"01",label:"Floor 1",svg:"svgs/ERB1.svg",rooms:[
+    {id:"101",name:"Office 101",x:57,y:132,w:36,h:58,type:"office"},
+    {id:"102",name:"Office 102",x:98,y:132,w:36,h:58,type:"office"},
+    {id:"103",name:"Office 103",x:138,y:132,w:77,h:58,type:"office"},
+    {id:"104",name:"Office 104",x:680,y:132,w:56,h:58,type:"office"},
+    {id:"105",name:"Office 105",x:742,y:132,w:56,h:58,type:"office"},
+    {id:"106",name:"Office 106",x:802,y:132,w:56,h:58,type:"office"},
+    {id:"107",name:"Office 107",x:864,y:132,w:54,h:58,type:"office"},
+    {id:"108",name:"Office 108",x:158,y:206,w:56,h:59,type:"office"},
+    {id:"109",name:"Office 109",x:220,y:206,w:36,h:59,type:"office"},
+    {id:"110",name:"Office 110",x:619,y:211,w:56,h:54,type:"office"},
+    {id:"111",name:"Office 111",x:680,y:211,w:56,h:54,type:"office"},
+    {id:"112",name:"Office 112",x:742,y:211,w:56,h:54,type:"office"},
+    {id:"113",name:"Office 113",x:802,y:212,w:56,h:53,type:"office"},
+    {id:"114",name:"Conference Room",x:909,y:304,w:95,h:111,type:"meeting"},
+    {id:"STR1",name:"Stairwell",x:925,y:156,w:24,h:88,type:"stair"},
+    {id:"R01",name:"Office R-1",x:854,y:393,w:29,h:21,type:"office"},
+    {id:"R02",name:"Office R-2",x:901,y:397,w:13,h:18,type:"office"},
+    {id:"R03",name:"Office R-3",x:854,y:419,w:29,h:21,type:"office"},
+    {id:"R04",name:"Office R-4",x:901,y:419,w:29,h:21,type:"office"},
+    {id:"R05",name:"Office R-5",x:901,y:515,w:29,h:21,type:"office"},
+    {id:"COR1",name:"Corridor",x:867,y:353,w:50,h:321,type:"corridor"},
+  ]},
+  {id:1,num:"02",label:"Floor 2",svg:"svgs/ERB2.svg",rooms:[
+    {id:"201",name:"Office 201",x:98,y:132,w:35,h:58,type:"office"},
+    {id:"202",name:"Office 202",x:179,y:132,w:56,h:58,type:"office"},
+    {id:"203",name:"Open Office / Lab",x:679,y:132,w:238,h:56,type:"lab"},
+    {id:"204",name:"Office 204",x:97,y:206,w:36,h:60,type:"office"},
+    {id:"205",name:"Office 205",x:820,y:255,w:16,h:42,type:"office"},
+    {id:"206",name:"Office 206",x:836,y:255,w:22,h:42,type:"office"},
+    {id:"C01",name:"Workstation 1",x:496,y:240,w:14,h:25,type:"cubicle"},
+    {id:"C02",name:"Workstation 2",x:515,y:240,w:16,h:24,type:"cubicle"},
+    {id:"C03",name:"Workstation 3",x:536,y:240,w:16,h:24,type:"cubicle"},
+    {id:"C04",name:"Workstation 4",x:556,y:240,w:16,h:25,type:"cubicle"},
+    {id:"C05",name:"Workstation 5",x:576,y:240,w:16,h:24,type:"cubicle"},
+    {id:"C06",name:"Workstation 6",x:597,y:240,w:15,h:24,type:"cubicle"},
+    {id:"C07",name:"Workstation 7",x:617,y:240,w:16,h:25,type:"cubicle"},
+    {id:"C08",name:"Workstation 8",x:637,y:240,w:16,h:24,type:"cubicle"},
+    {id:"C09",name:"Workstation 9",x:658,y:240,w:16,h:24,type:"cubicle"},
+    {id:"C10",name:"Workstation 10",x:678,y:240,w:16,h:25,type:"cubicle"},
+    {id:"C11",name:"Workstation 11",x:698,y:240,w:16,h:24,type:"cubicle"},
+    {id:"C12",name:"Workstation 12",x:719,y:240,w:16,h:24,type:"cubicle"},
+    {id:"C13",name:"Workstation 13",x:739,y:240,w:16,h:25,type:"cubicle"},
+    {id:"C14",name:"Workstation 14",x:760,y:240,w:16,h:24,type:"cubicle"},
+    {id:"C15",name:"Workstation 15",x:780,y:240,w:36,h:25,type:"cubicle"},
+    {id:"STR2",name:"Stairwell",x:933,y:307,w:31,h:35,type:"stair"},
+  ]},
+  {id:2,num:"03",label:"Floor 3",svg:"svgs/ERB3.svg",rooms:[
+    {id:"CONF",name:"Conference / Lecture Hall",x:56,y:70,w:250,h:27,type:"meeting"},
+    {id:"LIB",name:"Library / Open Study",x:830,y:90,w:106,h:61,type:"lab"},
+    {id:"301",name:"Office 301",x:99,y:104,w:17,h:25,type:"office"},
+    {id:"302",name:"Office 302",x:121,y:104,w:16,h:25,type:"office"},
+    {id:"303",name:"Office 303",x:142,y:104,w:16,h:25,type:"office"},
+    {id:"304",name:"Office 304",x:164,y:104,w:16,h:25,type:"office"},
+    {id:"305",name:"Office 305",x:228,y:104,w:16,h:25,type:"office"},
+    {id:"306",name:"Office 306",x:249,y:104,w:16,h:25,type:"office"},
+    {id:"307",name:"Office 307",x:270,y:104,w:16,h:25,type:"office"},
+    {id:"308",name:"Office 308",x:292,y:104,w:16,h:25,type:"office"},
+    {id:"309",name:"Office 309",x:390,y:181,w:14,h:26,type:"office"},
+    {id:"310",name:"Office 310",x:409,y:181,w:17,h:26,type:"office"},
+    {id:"311",name:"Office 311",x:452,y:181,w:16,h:26,type:"office"},
+    {id:"312",name:"Office 312",x:473,y:181,w:16,h:26,type:"office"},
+    {id:"313",name:"Office 313",x:537,y:181,w:16,h:26,type:"office"},
+    {id:"314",name:"Office 314",x:580,y:181,w:16,h:26,type:"office"},
+    {id:"315",name:"Office 315",x:601,y:181,w:16,h:26,type:"office"},
+    {id:"316",name:"Office 316",x:622,y:181,w:16,h:26,type:"office"},
+    {id:"317",name:"Office 317",x:708,y:181,w:16,h:26,type:"office"},
+    {id:"318",name:"Office 318",x:729,y:181,w:16,h:27,type:"office"},
+    {id:"319",name:"Office 319",x:750,y:181,w:17,h:26,type:"office"},
+    {id:"320",name:"Office 320",x:772,y:181,w:16,h:26,type:"office"},
+  ]},
+];
+
+const TYPE={
+  office:  {label:"Office",   fill:"#1e40af",stroke:"#3b82f6",bg:"rgba(59,130,246,0.18)",hi:"rgba(59,130,246,0.45)",dot:"#60a5fa"},
+  lab:     {label:"Lab",      fill:"#065f46",stroke:"#10b981",bg:"rgba(16,185,129,0.18)",hi:"rgba(16,185,129,0.45)",dot:"#34d399"},
+  meeting: {label:"Meeting",  fill:"#5b21b6",stroke:"#8b5cf6",bg:"rgba(139,92,246,0.18)",hi:"rgba(139,92,246,0.45)",dot:"#a78bfa"},
+  cubicle: {label:"Workstation",fill:"#92400e",stroke:"#f59e0b",bg:"rgba(245,158,11,0.15)",hi:"rgba(245,158,11,0.38)",dot:"#fbbf24"},
+  corridor:{label:"Corridor", fill:"#374151",stroke:"#6b7280",bg:"rgba(107,114,128,0.12)",hi:"rgba(107,114,128,0.28)",dot:"#9ca3af"},
+  stair:   {label:"Stairwell",fill:"#7f1d1d",stroke:"#ef4444",bg:"rgba(239,68,68,0.15)",hi:"rgba(239,68,68,0.35)",dot:"#f87171"},
+};
+
+/* ── pan/zoom hook ──────────────────────────────────────────── */
+function usePanZoom(containerRef){
+  const[vp,setVp]=useState({x:0,y:0,scale:1});
+  const drag=useRef(null);
+  const vpRef=useRef(vp);
+  useEffect(()=>{vpRef.current=vp;},[vp]);
+
+  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+
+  // Fit floor plan to container on mount / floor change
+  const fit=useCallback((cw,ch,fitScale)=>{
+    const s=fitScale||Math.min(cw/SVG_W,ch/SVG_H)*0.92;
+    const x=(cw-SVG_W*s)/2;
+    const y=(ch-SVG_H*s)/2;
+    setVp({x,y,scale:s});
+  },[]);
+
+  useEffect(()=>{
+    const el=containerRef.current;
+    if(!el)return;
+    const ro=new ResizeObserver(([e])=>{
+      const{width:cw,height:ch}=e.contentRect;
+      setVp(prev=>{
+        // only auto-fit if very first render (scale==1 and x==0)
+        if(prev.scale===1&&prev.x===0&&prev.y===0)
+          return{x:(cw-SVG_W*Math.min(cw/SVG_W,ch/SVG_H)*0.92)/2,
+                 y:(ch-SVG_H*Math.min(cw/SVG_W,ch/SVG_H)*0.92)/2,
+                 scale:Math.min(cw/SVG_W,ch/SVG_H)*0.92};
+        return prev;
+      });
+    });
+    ro.observe(el);
+    return()=>ro.disconnect();
+  },[containerRef]);
+
+  const handlers=useMemo(()=>({
+    onMouseDown:e=>{
+      if(e.button!==0)return;
+      drag.current={sx:e.clientX,sy:e.clientY,vx:vpRef.current.x,vy:vpRef.current.y};
+      e.currentTarget.style.cursor='grabbing';
+    },
+    onMouseMove:e=>{
+      if(!drag.current)return;
+      const dx=e.clientX-drag.current.sx;
+      const dy=e.clientY-drag.current.sy;
+      setVp(v=>({...v,x:drag.current.vx+dx,y:drag.current.vy+dy}));
+    },
+    onMouseUp:e=>{drag.current=null;e.currentTarget.style.cursor='grab';},
+    onMouseLeave:e=>{drag.current=null;e.currentTarget.style.cursor='grab';},
+    onWheel:e=>{
+      e.preventDefault();
+      const el=containerRef.current;
+      if(!el)return;
+      const rect=el.getBoundingClientRect();
+      const mx=e.clientX-rect.left;
+      const my=e.clientY-rect.top;
+      const delta=-e.deltaY*(e.deltaMode===1?0.05:0.001);
+      const factor=Math.exp(delta*2.5);
+      setVp(v=>{
+        const ns=clamp(v.scale*factor,0.12,8);
+        const ratio=ns/v.scale;
+        return{scale:ns,x:mx-(mx-v.x)*ratio,y:my-(my-v.y)*ratio};
+      });
+    },
+    // Touch support
+    _touchState:useRef(null),
+    onTouchStart:e=>{
+      if(e.touches.length===1){
+        const t=e.touches[0];
+        drag.current={sx:t.clientX,sy:t.clientY,vx:vpRef.current.x,vy:vpRef.current.y};
+        handlers._touchState.current=null;
+      }else if(e.touches.length===2){
+        drag.current=null;
+        const dx=e.touches[0].clientX-e.touches[1].clientX;
+        const dy=e.touches[0].clientY-e.touches[1].clientY;
+        handlers._touchState.current={
+          dist:Math.hypot(dx,dy),
+          mx:(e.touches[0].clientX+e.touches[1].clientX)/2,
+          my:(e.touches[0].clientY+e.touches[1].clientY)/2,
+          scale:vpRef.current.scale,
+          vx:vpRef.current.x,vy:vpRef.current.y
+        };
+      }
+    },
+    onTouchMove:e=>{
+      e.preventDefault();
+      if(e.touches.length===1&&drag.current){
+        const t=e.touches[0];
+        const dx=t.clientX-drag.current.sx;
+        const dy=t.clientY-drag.current.sy;
+        setVp(v=>({...v,x:drag.current.vx+dx,y:drag.current.vy+dy}));
+      }else if(e.touches.length===2&&handlers._touchState.current){
+        const st=handlers._touchState.current;
+        const el=containerRef.current;
+        if(!el)return;
+        const rect=el.getBoundingClientRect();
+        const dx=e.touches[0].clientX-e.touches[1].clientX;
+        const dy=e.touches[0].clientY-e.touches[1].clientY;
+        const dist=Math.hypot(dx,dy);
+        const factor=dist/st.dist;
+        const ns=clamp(st.scale*factor,0.12,8);
+        const ratio=ns/st.scale;
+        const ox=st.mx-rect.left,oy=st.my-rect.top;
+        setVp({scale:ns,x:ox-(ox-st.vx)*ratio,y:oy-(oy-st.vy)*ratio});
+      }
+    },
+    onTouchEnd:e=>{
+      drag.current=null;
+      handlers._touchState.current=null;
+    },
+  }),[containerRef]);
+
+  return{vp,setVp,handlers,fit};
+}
+
+/* ── RoomLayer ──────────────────────────────────────────────── */
+function RoomLayer({floor,assignments,selected,onSelect,highlight}){
+  return(
+    <svg viewBox={`0 0 ${SVG_W} ${SVG_H}`}
+      style={{position:'absolute',inset:0,width:'100%',height:'100%',overflow:'visible'}}>
+      {floor.rooms.map(r=>{
+        const key=`${floor.id}_${r.id}`;
+        const T=TYPE[r.type]||TYPE.office;
+        const isSel=selected===key;
+        const isHi=highlight&&r.type===highlight;
+        const isDim=highlight&&r.type!==highlight;
+        const hasAssign=!!assignments[key];
+        const mx=r.x+r.w/2, my=r.y+r.h/2;
+        const fsz=Math.min(r.w*0.28,r.h*0.38,13);
+        const showLabel=r.w>22&&r.h>14;
+
+        return(
+          <g key={r.id} onClick={e=>{e.stopPropagation();onSelect(isSel?null:key,r,floor.id);}}
+            style={{cursor:'pointer'}}>
+            {/* Glow ring when selected */}
+            {isSel&&<rect x={r.x-3} y={r.y-3} width={r.w+6} height={r.h+6} rx={4}
+              fill="none" stroke={T.stroke} strokeWidth={2.5} strokeOpacity={0.5}
+              style={{filter:`drop-shadow(0 0 8px ${T.stroke}88)`}}/>}
+            {/* Main fill */}
+            <rect x={r.x} y={r.y} width={r.w} height={r.h} rx={2}
+              fill={isSel?T.hi:isHi?T.hi:isDim?'rgba(255,255,255,0.03)':T.bg}
+              stroke={isSel?T.stroke:isHi?T.stroke:isDim?'rgba(255,255,255,0.06)':T.stroke}
+              strokeWidth={isSel?1.8:1.2}
+              strokeOpacity={isDim?0.1:0.65}
+              style={{transition:'fill 0.12s,stroke-opacity 0.12s'}}/>
+            {/* Assignment indicator */}
+            {hasAssign&&!isDim&&
+              <circle cx={r.x+r.w-4} cy={r.y+4} r={3.5} fill={T.dot} opacity={0.9}/>}
+            {/* Label */}
+            {showLabel&&<text x={mx} y={my+(hasAssign&&r.h>30?-4:2)}
+              textAnchor="middle" dominantBaseline="middle"
+              fontSize={fsz} fontFamily="Geist Mono,monospace" fontWeight="500"
+              fill={T.stroke} fillOpacity={isDim?0.08:0.85}
+              style={{userSelect:'none',pointerEvents:'none'}}>
+              {r.id}
+            </text>}
+            {/* Assignee name */}
+            {hasAssign&&showLabel&&r.h>28&&!isDim&&
+              <text x={mx} y={my+fsz*1.1+2}
+                textAnchor="middle" dominantBaseline="middle"
+                fontSize={Math.min(fsz*0.78,9)} fontFamily="Geist,sans-serif"
+                fill={T.dot} fillOpacity={0.75}
+                style={{userSelect:'none',pointerEvents:'none'}}>
+                {assignments[key].split(' ').slice(0,2).join(' ')}
+              </text>}
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
+
+/* ── RoomPanel (detail card) ───────────────────────────────── */
+function RoomPanel({room,floorId,floor,assignments,onSave,onClose}){
+  const key=`${floorId}_${room.id}`;
+  const[val,setVal]=useState(assignments[key]||'');
+  const[saved,setSaved]=useState(false);
+  const T=TYPE[room.type]||TYPE.office;
+
+  useEffect(()=>{setVal(assignments[key]||'');setSaved(false);},[key,assignments]);
+
+  const save=()=>{
+    onSave(key,val.trim());
+    setSaved(true);
+    setTimeout(()=>setSaved(false),2000);
+  };
+
+  const sqft=Math.round(room.w*room.h*0.14);
+
+  return(
+    <div style={{
+      position:'absolute',bottom:16,right:16,width:260,
+      background:'rgba(15,17,23,0.97)',border:`1px solid ${T.stroke}40`,
+      borderRadius:14,overflow:'hidden',
+      boxShadow:`0 8px 32px rgba(0,0,0,0.6),0 0 0 1px ${T.stroke}20`,
+      backdropFilter:'blur(20px)',
+      animation:'slideUp 0.18s ease',
+    }}>
+      <style>{`@keyframes slideUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}`}</style>
+      {/* Color bar */}
+      <div style={{height:3,background:`linear-gradient(90deg,${T.stroke},${T.fill}88)`}}/>
+      <div style={{padding:'14px 16px 16px'}}>
+        {/* Header */}
+        <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',marginBottom:12}}>
+          <div>
+            <div style={{fontSize:15,fontWeight:700,color:'#f1f3f9',lineHeight:1.2}}>{room.name}</div>
+            <div style={{display:'flex',gap:6,marginTop:5,alignItems:'center'}}>
+              <span style={{fontSize:10,padding:'2px 8px',background:T.fill+'33',
+                color:T.dot,borderRadius:20,border:`1px solid ${T.stroke}40`,fontWeight:600}}>
+                {T.label}
+              </span>
+              <span style={{fontSize:10,color:'#6b7280'}}>~{sqft} sq ft</span>
+              <span style={{fontSize:10,color:'#4b5563',fontFamily:'Geist Mono'}}>{room.id}</span>
+            </div>
+          </div>
+          <button onClick={onClose} style={{background:'none',border:'none',cursor:'pointer',
+            color:'#4b5563',fontSize:20,lineHeight:1,padding:2,marginTop:-2}}
+            onMouseEnter={e=>e.target.style.color='#9ca3af'}
+            onMouseLeave={e=>e.target.style.color='#4b5563'}>×</button>
+        </div>
+        {/* Assign input */}
+        <div>
+          <div style={{fontSize:10,color:'#6b7280',marginBottom:6,fontWeight:600,
+            textTransform:'uppercase',letterSpacing:0.8}}>
+            {assignments[key]?'Reassign':'Assign to person / team'}
+          </div>
+          <div style={{display:'flex',gap:6}}>
+            <input value={val} onChange={e=>setVal(e.target.value)}
+              onKeyDown={e=>e.key==='Enter'&&save()}
+              placeholder="Name or team…"
+              style={{flex:1,padding:'8px 10px',background:'rgba(255,255,255,0.06)',
+                border:`1px solid rgba(255,255,255,0.1)`,borderRadius:8,
+                color:'#e8eaf0',fontSize:12,outline:'none',
+                transition:'border-color 0.15s'}}
+              autoFocus
+              onFocus={e=>e.target.style.borderColor=T.stroke+'88'}
+              onBlur={e=>e.target.style.borderColor='rgba(255,255,255,0.1)'}
+            />
+            <button onClick={save} style={{
+              padding:'8px 14px',background:saved?'#065f46':T.fill+'cc',
+              border:`1px solid ${T.stroke}60`,borderRadius:8,
+              color:'#fff',fontSize:12,fontWeight:600,cursor:'pointer',
+              transition:'all 0.15s',whiteSpace:'nowrap'}}>
+              {saved?'✓ Saved':'Save'}
+            </button>
+          </div>
+          {assignments[key]&&(
+            <div style={{marginTop:8,display:'flex',justifyContent:'space-between',alignItems:'center'}}>
+              <span style={{fontSize:11,color:T.dot,fontWeight:500}}>
+                <span style={{opacity:0.6}}>Assigned: </span>{assignments[key]}
+              </span>
+              <button onClick={()=>{onSave(key,'');setVal('');}}
+                style={{fontSize:10,color:'#6b7280',background:'none',border:'none',
+                  cursor:'pointer',textDecoration:'underline'}}>Remove</button>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ── Sidebar ──────────────────────────────────────────────── */
+function Sidebar({floor,assignments,selected,onSelect,highlight,onHighlight}){
+  const[search,setSearch]=useState('');
+  const key=selected;
+  const rooms=floor.rooms;
+
+  const grouped=useMemo(()=>{
+    const g={};
+    rooms.forEach(r=>{
+      if(search&&!r.name.toLowerCase().includes(search.toLowerCase())&&
+         !r.id.toLowerCase().includes(search.toLowerCase())) return;
+      if(!g[r.type])g[r.type]=[];
+      g[r.type].push(r);
+    });
+    return g;
+  },[rooms,search]);
+
+  const assignedCount=rooms.filter(r=>assignments[`${floor.id}_${r.id}`]).length;
+  const total=rooms.length;
+
+  return(
+    <div style={{width:230,background:'#0a0c11',borderLeft:'1px solid #1a1d26',
+      display:'flex',flexDirection:'column',flexShrink:0}}>
+      {/* Header */}
+      <div style={{padding:'14px 14px 10px',borderBottom:'1px solid #1a1d26'}}>
+        <div style={{fontSize:11,color:'#4b5563',fontFamily:'Geist Mono',letterSpacing:1,
+          textTransform:'uppercase',marginBottom:2}}>Directory</div>
+        <div style={{fontSize:13,fontWeight:600,color:'#e8eaf0',marginBottom:10}}>
+          {floor.label} · <span style={{color:'#6b7280',fontWeight:400}}>{total} spaces</span>
+        </div>
+        {/* Progress */}
+        <div style={{display:'flex',justifyContent:'space-between',marginBottom:4}}>
+          <span style={{fontSize:10,color:'#4b5563'}}>{assignedCount}/{total} assigned</span>
+          <span style={{fontSize:10,color:'#3b82f6',fontWeight:600}}>
+            {total>0?Math.round(assignedCount/total*100):0}%
+          </span>
+        </div>
+        <div style={{height:3,background:'#1a1d26',borderRadius:2}}>
+          <div style={{height:'100%',background:'linear-gradient(90deg,#1d4ed8,#3b82f6)',
+            width:`${total>0?assignedCount/total*100:0}%`,borderRadius:2,
+            transition:'width 0.4s ease'}}/>
+        </div>
+        {/* Search */}
+        <input value={search} onChange={e=>setSearch(e.target.value)}
+          placeholder="Search rooms…"
+          style={{marginTop:10,width:'100%',padding:'6px 10px',
+            background:'rgba(255,255,255,0.05)',border:'1px solid #1e2230',
+            borderRadius:7,color:'#c9ccd4',fontSize:11,outline:'none'}}
+          onFocus={e=>e.target.style.borderColor='#3b5bdb'}
+          onBlur={e=>e.target.style.borderColor='#1e2230'}
+        />
+      </div>
+      {/* Type filter chips */}
+      <div style={{padding:'8px 10px',borderBottom:'1px solid #1a1d26',
+        display:'flex',flexWrap:'wrap',gap:4}}>
+        {Object.entries(TYPE).map(([t,T])=>{
+          const count=rooms.filter(r=>r.type===t).length;
+          if(!count)return null;
+          const active=highlight===t;
+          return(
+            <button key={t} onClick={()=>onHighlight(active?null:t)}
+              style={{padding:'3px 8px',borderRadius:20,fontSize:9,fontWeight:600,
+                border:`1px solid ${active?T.stroke:T.stroke+'40'}`,
+                background:active?T.fill+'55':'transparent',
+                color:active?T.dot:T.stroke+'99',cursor:'pointer',
+                fontFamily:'Geist',transition:'all 0.12s'}}>
+              {T.label} <span style={{opacity:0.7}}>{count}</span>
+            </button>
+          );
+        })}
+      </div>
+      {/* Room list */}
+      <div style={{flex:1,overflowY:'auto',padding:'4px 0'}}>
+        {Object.entries(grouped).map(([type,rooms])=>{
+          const T=TYPE[type]||TYPE.office;
+          return(
+            <div key={type}>
+              <div style={{padding:'6px 14px 3px',fontSize:9,color:'#3b4255',
+                fontWeight:700,textTransform:'uppercase',letterSpacing:0.8,
+                fontFamily:'Geist Mono'}}>
+                {T.label}
+              </div>
+              {rooms.map(r=>{
+                const k=`${floor.id}_${r.id}`;
+                const isSel=selected===k;
+                const assigned=assignments[k];
+                return(
+                  <button key={r.id} onClick={()=>onSelect(isSel?null:k,r,floor.id)}
+                    style={{width:'100%',padding:'6px 14px',
+                      display:'flex',alignItems:'center',gap:8,
+                      background:isSel?'rgba(59,130,246,0.12)':'transparent',
+                      border:'none',borderLeft:`2px solid ${isSel?T.stroke:'transparent'}`,
+                      cursor:'pointer',textAlign:'left',transition:'all 0.1s'}}>
+                    <div style={{width:6,height:6,borderRadius:1,flexShrink:0,
+                      background:assigned?T.dot:T.stroke+'50'}}/>
+                    <div style={{flex:1,minWidth:0}}>
+                      <div style={{fontSize:11,fontWeight:isSel?600:400,
+                        color:isSel?'#e8eaf0':'#8b90a0',
+                        overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>
+                        {r.name}
+                      </div>
+                      {assigned&&
+                        <div style={{fontSize:9,color:T.dot,opacity:0.8,marginTop:1,
+                          overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>
+                          {assigned}
+                        </div>}
+                    </div>
+                    <div style={{fontSize:9,color:'#3b4255',fontFamily:'Geist Mono',
+                      flexShrink:0}}>{r.id}</div>
+                  </button>
+                );
+              })}
+            </div>
+          );
+        })}
+        {Object.keys(grouped).length===0&&(
+          <div style={{padding:'24px 14px',textAlign:'center',color:'#3b4255',fontSize:11}}>
+            No rooms match
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/* ── Toolbar ──────────────────────────────────────────────── */
+function Toolbar({floors,current,onChange,totalAssigned,totalRooms,assignments,onResetView}){
+  const exportCSV=()=>{
+    const rows=['Room ID,Name,Floor,Type,Assigned To'];
+    floors.forEach(f=>f.rooms.forEach(r=>{
+      const a=assignments[`${f.id}_${r.id}`]||'';
+      rows.push(`${r.id},"${r.name}","${f.label}",${r.type},"${a}"`);
+    }));
+    const a=document.createElement('a');
+    a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(rows.join('\n'));
+    a.download='erb_assignments.csv';a.click();
+  };
+  return(
+    <div style={{height:52,background:'#0a0c11',borderBottom:'1px solid #1a1d26',
+      display:'flex',alignItems:'center',padding:'0 16px',gap:12,flexShrink:0,
+      boxShadow:'0 1px 0 rgba(255,255,255,0.04)'}}>
+      {/* Logo */}
+      <div style={{display:'flex',alignItems:'center',gap:8,marginRight:4}}>
+        <div style={{width:28,height:28,borderRadius:7,
+          background:'linear-gradient(135deg,#1d4ed8,#3b82f6)',
+          display:'flex',alignItems:'center',justifyContent:'center',flexShrink:0}}>
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+            <rect x="1" y="1" width="5" height="5" rx="1" fill="white" fillOpacity=".9"/>
+            <rect x="8" y="1" width="5" height="5" rx="1" fill="white" fillOpacity=".5"/>
+            <rect x="1" y="8" width="5" height="5" rx="1" fill="white" fillOpacity=".5"/>
+            <rect x="8" y="8" width="5" height="5" rx="1" fill="white" fillOpacity=".9"/>
+          </svg>
+        </div>
+        <div>
+          <div style={{fontSize:12,fontWeight:700,color:'#e8eaf0',lineHeight:1}}>ERB Map</div>
+          <div style={{fontSize:9,color:'#4b5563',lineHeight:1,marginTop:1}}>Engineering Research Building</div>
+        </div>
+      </div>
+      {/* Floor tabs */}
+      <div style={{display:'flex',gap:1,background:'rgba(255,255,255,0.05)',
+        borderRadius:8,padding:3}}>
+        {floors.map((f,i)=>(
+          <button key={f.id} onClick={()=>onChange(i)}
+            style={{padding:'5px 14px',borderRadius:6,border:'none',cursor:'pointer',
+              fontSize:12,fontWeight:600,fontFamily:'Geist',
+              background:current===i?'rgba(59,130,246,0.25)':'transparent',
+              color:current===i?'#60a5fa':'#6b7280',
+              borderBottom:current===i?'1px solid #3b82f680':'1px solid transparent',
+              transition:'all 0.15s'}}>
+            {f.label}
+          </button>
+        ))}
+      </div>
+      {/* Spacer */}
+      <div style={{flex:1}}/>
+      {/* Stats */}
+      <div style={{display:'flex',alignItems:'center',gap:4,
+        padding:'4px 10px',background:'rgba(59,130,246,0.08)',
+        borderRadius:7,border:'1px solid rgba(59,130,246,0.2)'}}>
+        <span style={{fontSize:13,fontWeight:700,color:'#60a5fa'}}>{totalAssigned}</span>
+        <span style={{fontSize:11,color:'#4b5563'}}>/ {totalRooms} assigned</span>
+      </div>
+      {/* Reset view */}
+      <button onClick={onResetView}
+        style={{padding:'6px 10px',background:'rgba(255,255,255,0.05)',
+          border:'1px solid #1e2230',borderRadius:7,color:'#6b7280',
+          fontSize:11,cursor:'pointer',fontFamily:'Geist',transition:'all 0.15s'}}
+        onMouseEnter={e=>e.currentTarget.style.color='#c9ccd4'}
+        onMouseLeave={e=>e.currentTarget.style.color='#6b7280'}>
+        ⊹ Fit
+      </button>
+      {/* Export */}
+      <button onClick={exportCSV}
+        style={{padding:'6px 12px',background:'rgba(59,130,246,0.15)',
+          border:'1px solid rgba(59,130,246,0.3)',borderRadius:7,
+          color:'#60a5fa',fontSize:11,fontWeight:600,cursor:'pointer',
+          fontFamily:'Geist',transition:'all 0.15s'}}
+        onMouseEnter={e=>e.currentTarget.style.background='rgba(59,130,246,0.25)'}
+        onMouseLeave={e=>e.currentTarget.style.background='rgba(59,130,246,0.15)'}>
+        ↓ Export CSV
+      </button>
+    </div>
+  );
+}
+
+/* ── App ──────────────────────────────────────────────────── */
+function App(){
+  const[floorIdx,setFloorIdx]=useState(0);
+  const[assignments,setAssignments]=useState({});
+  const[selected,setSelected]=useState(null); // key = "floorId_roomId"
+  const[selRoom,setSelRoom]=useState(null);
+  const[selFloorId,setSelFloorId]=useState(null);
+  const[highlight,setHighlight]=useState(null);
+  const containerRef=useRef(null);
+  const{vp,setVp,handlers,fit}=usePanZoom(containerRef);
+
+  const floor=FLOORS[floorIdx];
+
+  // Reset view when floor changes
+  useEffect(()=>{
+    const el=containerRef.current;
+    if(!el)return;
+    const{width:cw,height:ch}=el.getBoundingClientRect();
+    const s=Math.min(cw/SVG_W,ch/SVG_H)*0.92;
+    setVp({x:(cw-SVG_W*s)/2,y:(ch-SVG_H*s)/2,scale:s});
+    setSelected(null);setSelRoom(null);
+  },[floorIdx]);
+
+  const handleSelect=(key,room,fid)=>{
+    setSelected(key);setSelRoom(room);setSelFloorId(fid);
+  };
+  const handleDeselect=()=>{setSelected(null);setSelRoom(null);setSelFloorId(null);};
+
+  const handleSave=(key,val)=>{
+    setAssignments(prev=>({...prev,[key]:val||undefined}));
+  };
+
+  const resetView=()=>{
+    const el=containerRef.current;
+    if(!el)return;
+    const{width:cw,height:ch}=el.getBoundingClientRect();
+    const s=Math.min(cw/SVG_W,ch/SVG_H)*0.92;
+    setVp({x:(cw-SVG_W*s)/2,y:(ch-SVG_H*s)/2,scale:s});
+  };
+
+  const totalAssigned=Object.values(assignments).filter(Boolean).length;
+  const totalRooms=FLOORS.reduce((s,f)=>s+f.rooms.length,0);
+
+  return(
+    <div style={{display:'flex',flexDirection:'column',height:'100vh',overflow:'hidden',
+      background:'#0f1117'}}>
+      <Toolbar floors={FLOORS} current={floorIdx} onChange={i=>{setFloorIdx(i);setHighlight(null);}}
+        totalAssigned={totalAssigned} totalRooms={totalRooms}
+        assignments={assignments} onResetView={resetView}/>
+      <div style={{flex:1,display:'flex',overflow:'hidden'}}>
+        {/* Map canvas */}
+        <div ref={containerRef}
+          {...handlers}
+          onClick={e=>{if(e.target===containerRef.current||e.target.tagName==='IMG')handleDeselect();}}
+          style={{flex:1,position:'relative',overflow:'hidden',
+            cursor:'grab',background:'#0f1117',
+            backgroundImage:'radial-gradient(circle,#1e2230 1px,transparent 1px)',
+            backgroundSize:`${Math.max(16,32*vp.scale)}px ${Math.max(16,32*vp.scale)}px`,
+            backgroundPosition:`${vp.x%Math.max(16,32*vp.scale)}px ${vp.y%Math.max(16,32*vp.scale)}px`,
+          }}>
+          {/* Transformed floor plan */}
+          <div style={{
+            position:'absolute',
+            transform:`translate(${vp.x}px,${vp.y}px) scale(${vp.scale})`,
+            transformOrigin:'0 0',
+            width:SVG_W,height:SVG_H,
+          }}>
+            {/* SVG blueprint */}
+            <img src={floor.svg} draggable={false}
+              style={{position:'absolute',inset:0,width:'100%',height:'100%',
+                userSelect:'none',pointerEvents:'none',
+                opacity:0.35,filter:'invert(1) hue-rotate(210deg) brightness(0.65)'}}
+            />
+            {/* Room overlays */}
+            <RoomLayer floor={floor} assignments={assignments}
+              selected={selected} onSelect={handleSelect} highlight={highlight}/>
+          </div>
+          {/* Room detail panel */}
+          {selRoom&&(
+            <RoomPanel room={selRoom} floorId={selFloorId}
+              floor={floor} assignments={assignments}
+              onSave={handleSave} onClose={handleDeselect}/>
+          )}
+          {/* Zoom hint */}
+          <div style={{position:'absolute',bottom:16,left:16,
+            background:'rgba(10,12,17,0.8)',borderRadius:8,
+            padding:'5px 10px',fontSize:10,color:'#3b4255',
+            backdropFilter:'blur(8px)',border:'1px solid #1a1d26',
+            pointerEvents:'none'}}>
+            Scroll to zoom · Drag to pan · Click room to select
+          </div>
+          {/* Zoom level */}
+          <div style={{position:'absolute',bottom:16,left:'50%',transform:'translateX(-50%)',
+            background:'rgba(10,12,17,0.8)',borderRadius:8,
+            padding:'5px 10px',fontSize:10,color:'#4b5563',
+            backdropFilter:'blur(8px)',border:'1px solid #1a1d26',
+            pointerEvents:'none',fontFamily:'Geist Mono'}}>
+            {Math.round(vp.scale*100)}%
+          </div>
+        </div>
+        {/* Sidebar */}
+        <Sidebar floor={floor} assignments={assignments}
+          selected={selected} onSelect={handleSelect}
+          highlight={highlight} onHighlight={setHighlight}/>
+      </div>
+    </div>
+  );
+}
+
+const root=ReactDOM.createRoot(document.getElementById('root'));
+root.render(<App/>);
+</script>
+</body>
+</html>
